@@ -45,7 +45,7 @@ builder.Services.AddHttpClient(HttpClients.Textures, client =>
 builder.Services.AddSingleton<ISkinSource, MojangService>();
 builder.Services.AddSingleton<ISkinSource, ElyByService>();
 builder.Services.AddSingleton<ISkinSource, TLauncherService>();
-builder.Services.AddSingleton<ISkinSource, SkMedixService>();
+builder.Services.AddSingleton<ISkinSource, SkmedixService>();
 builder.Services.AddSingleton<ISkinService, SkinService>();
 
 builder.Services.AddScoped<IImageProcessingService, ImageProcessingService>();

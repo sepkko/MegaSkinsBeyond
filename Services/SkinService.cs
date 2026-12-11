@@ -8,7 +8,7 @@ public static class HttpClients
     public const string Mojang = "mojang";
     public const string ElyBy = "elyby";
     public const string TLauncher = "tlauncher";
-    public const string SkMedix = "skmedix";
+    public const string Skmedix = "skmedix";
     public const string Textures = "textures";
 }
 
