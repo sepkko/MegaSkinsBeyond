@@ -488,6 +488,8 @@ public class HomeController : ControllerBase
                         <thead><tr><th>Parameter</th><th>Values</th><th>Applies to</th></tr></thead>
                         <tbody>
                             <tr><td><code>size</code></td><td>8 to 512 pixels. Defaults: 64 avatar, 100 bust and body, 256 3dpfp.</td><td>Avatar, bust, body, 3dpfp</td></tr>
+                            <tr><td><code>scale</code></td><td>Zoom the character inside the image, from <code>0.1</code> to <code>4</code> (default <code>1</code>). The image keeps its size: below 1 shrinks the character, above 1 zooms in and crops the edges. The background stays transparent.</td><td>Avatar, bust, body, 3dpfp</td></tr>
+                            <tr><td><code>x</code>, <code>y</code></td><td>Move the character by whole pixels, <code>-2048</code> to <code>2048</code> (default <code>0</code>). Positive <code>x</code> moves right, positive <code>y</code> moves down. Applied after <code>scale</code>.</td><td>Avatar, bust, body, 3dpfp</td></tr>
                             <tr><td><code>model</code></td><td><code>slim</code> or <code>classic</code>. Forces the arm model; by default it comes from the skin source, then from the texture.</td><td>Bust, body, 3dpfp</td></tr>
                             <tr><td><code>priority</code></td><td>Source order as digits: <code>1</code> Mojang, <code>2</code> Ely.by, <code>3</code> TLauncher, <code>4</code> SKMedix. <code>?priority=213</code> tries Ely.by, then Mojang, then TLauncher. Sources you leave out still run afterwards as fallbacks. Default is Mojang first. Repeated or unknown digits return 400.</td><td>Every endpoint, including the 3D viewer</td></tr>
                             <tr><td><code>default</code></td><td><code>404</code> returns 404 for unknown players instead of the default skin.</td><td>Every endpoint except the 3D viewer</td></tr>
@@ -498,6 +500,7 @@ public class HomeController : ControllerBase
                     </table>
                     <div class=""code-block"" style=""margin-top: 1.5rem;"">
                         <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/3dpfp/{username}?size=300&amp;model=slim&amp;priority=21</span></span>
+                        <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/body/{username}?size=300&amp;scale=0.6&amp;x=-20&amp;y=40</span></span>
                     </div>
                 </div>
             </div>
@@ -525,6 +528,18 @@ public class HomeController : ControllerBase
                             <option value=""skin"">Raw Skin</option>
                             <option value=""3d"">3D Viewer</option>
                         </select>
+                    </div>
+                    <div class=""control-group"">
+                        <label for=""pg-scale"">Scale (0.1 to 4)</label>
+                        <input type=""number"" id=""pg-scale"" value=""1"" min=""0.1"" max=""4"" step=""0.1"">
+                    </div>
+                    <div class=""control-group"">
+                        <label for=""pg-x"">Offset X (px)</label>
+                        <input type=""number"" id=""pg-x"" value=""0"" step=""5"">
+                    </div>
+                    <div class=""control-group"">
+                        <label for=""pg-y"">Offset Y (px)</label>
+                        <input type=""number"" id=""pg-y"" value=""0"" step=""5"">
                     </div>
                     <div class=""control-group"">
                         <label for=""pg-model"">Arm model</label>
@@ -573,7 +588,7 @@ public class HomeController : ControllerBase
 
         // Wait for typing to pause; otherwise every partial name becomes a Mojang lookup.
         let updateTimer;
-        ['pg-username', 'pg-size', 'pg-type', 'pg-model', 'pg-priority'].forEach(id => {
+        ['pg-username', 'pg-size', 'pg-type', 'pg-model', 'pg-priority', 'pg-scale', 'pg-x', 'pg-y'].forEach(id => {
             document.getElementById(id).addEventListener('input', () => {
                 clearTimeout(updateTimer);
                 updateTimer = setTimeout(updatePlayground, 350);
@@ -612,6 +627,21 @@ public class HomeController : ControllerBase
             if (!sizeless) params.set('size', size);
             const model = document.getElementById('pg-model').value;
             if (modelAware && model) params.set('model', model);
+            // scale and offsets only apply to the rendered images
+            const framed = type !== 'skin' && type !== '3d';
+            ['pg-scale', 'pg-x', 'pg-y'].forEach(id => {
+                const el = document.getElementById(id);
+                el.disabled = !framed;
+                el.parentElement.style.opacity = framed ? '1' : '0.5';
+            });
+            if (framed) {
+                const scale = document.getElementById('pg-scale').value;
+                if (scale && Number(scale) !== 1) params.set('scale', scale);
+                ['x', 'y'].forEach(k => {
+                    const v = document.getElementById('pg-' + k).value;
+                    if (v && Number(v) !== 0) params.set(k, v);
+                });
+            }
             const priority = document.getElementById('pg-priority').value.trim();
             if (priority) params.set('priority', priority);
             const query = params.toString() ? `?${params}` : '';

@@ -45,6 +45,8 @@ The container listens on port `8080` and runs as a non-root user.
 
 ## API Endpoints
 
+Avatar, bust, body, back-body and `/3dpfp` endpoints take `?scale=` (0.1 to 4, default 1) to zoom the character inside the image, and `?x=` / `?y=` (whole pixels, -2048 to 2048, default 0) to move it; positive x is right and positive y is down. The image keeps its size, the background stays transparent and anything pushed outside is cropped. Offsets are applied after scaling. Out-of-range or non-numeric values return 400. Example: `/body/Notch?size=300&scale=0.6&x=-20&y=40`.
+
 Body, back and bust endpoints also take `?model=slim|classic` to override the detected arm model (default: source metadata, then pixel detection).
 
 All image and skin endpoints, and the 3D viewer, take `?priority=` to choose which skin source is tried first. Each digit is a source: `1` Mojang, `2` Ely.by, `3` TLauncher, `4` SKMedix. `?priority=213` tries Ely.by, then Mojang, then TLauncher, and sources you leave out are still used afterwards as fallbacks in the default order. The default is Mojang, Ely.by, SKMedix, TLauncher. Repeated or unknown digits return 400.

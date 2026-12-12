@@ -34,6 +34,23 @@ public class ImageProcessingService : IImageProcessingService
         return Tiny3DRenderer.Render(skin, size, isSlim);
     }
 
+    public Image<Rgba32> Reframe(Image<Rgba32> src, int canvasW, int canvasH, float scale, int dx, int dy, bool smooth)
+    {
+        var tw = Math.Max(1, (int)Math.Round(canvasW * scale));
+        var th = Math.Max(1, (int)Math.Round(canvasH * scale));
+
+        using var scaled = src.Clone(ctx =>
+        {
+            if (src.Width != tw || src.Height != th)
+                ctx.Resize(tw, th, smooth ? KnownResamplers.Bicubic : KnownResamplers.NearestNeighbor);
+        });
+
+        var canvas = new Image<Rgba32>(canvasW, canvasH);
+        var origin = new Point((canvasW - tw) / 2 + dx, (canvasH - th) / 2 + dy);
+        canvas.Mutate(ctx => ctx.DrawImage(scaled, origin, 1f));
+        return canvas;
+    }
+
     public Image<Rgba32> GetBust(Image<Rgba32> skin, int size, bool isSlim)
     {
         using var fullBody = GetSkinFront(skin, 160, isSlim); // Render at higher res first
