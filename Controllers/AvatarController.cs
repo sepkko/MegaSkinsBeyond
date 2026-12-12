@@ -1,5 +1,6 @@
 using MegaSkins.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 
@@ -11,14 +12,19 @@ public class AvatarController : ControllerBase
 {
     private readonly ISkinService _skinService;
     private readonly IImageProcessingService _imageProcessingService;
+    private readonly RenderCache _renderCache;
+
+    /// <summary><c>?default=404</c> returns 404 for unknown players instead of the default skin.</summary>
+    private bool NotFoundIfUnknown => Request.Query["default"].FirstOrDefault() == "404";
 
     /// <summary>Optional <c>?priority=</c> source order, e.g. 213 tries Ely.by, then Mojang, then TLauncher.</summary>
     private string? Priority => Request.Query["priority"].FirstOrDefault();
 
     private const string UsernamePattern = @"^[\p{L}0-9\-_.!$%^&*()\[\]:;]+$";
 
-    public AvatarController(ISkinService skinService, IImageProcessingService imageProcessingService)
+    public AvatarController(ISkinService skinService, IImageProcessingService imageProcessingService, RenderCache renderCache)
     {
+        _renderCache = renderCache;
         _skinService = skinService;
         _imageProcessingService = imageProcessingService;
     }
@@ -49,9 +55,12 @@ public class AvatarController : ControllerBase
         if (size < 8 || size > 512)
             return BadRequest("Size must be between 8 and 512.");
 
+        if (TryCached(username) is { } hit)
+            return hit;
+
         var skinBytes = await ResolveSkinBytesAsync(username);
         if (skinBytes == null)
-            return NotFound("Could not retrieve a default skin.");
+            return NotFound(NotFoundIfUnknown ? "Player not found." : "Could not retrieve a default skin.");
 
         using var skinImage = Image.Load<Rgba32>(skinBytes);
         using var avatar = _imageProcessingService.GetAvatar(skinImage, size);
@@ -95,6 +104,9 @@ public class AvatarController : ControllerBase
             return BadRequest("Invalid priority. Use distinct digits: 1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix (e.g. ?priority=213).");
 
         var context = await _skinService.GetSkinContextAsync(username, Priority, HttpContext.RequestAborted);
+        if (context == null && NotFoundIfUnknown)
+            return NotFound("Player not found.");
+
         var skinBytes = context?.SkinBytes ?? await _skinService.GetDefaultSkinAsync(HttpContext.RequestAborted);
         if (skinBytes == null)
             return NotFound("Could not retrieve a default skin.");
@@ -158,7 +170,13 @@ public class AvatarController : ControllerBase
         if (size < 8 || size > 512)
             return BadRequest("Size must be between 8 and 512.");
 
+        if (TryCached(username) is { } hit)
+            return hit;
+
         var context = await _skinService.GetSkinContextAsync(username, Priority, HttpContext.RequestAborted);
+        if (context == null && NotFoundIfUnknown)
+            return NotFound("Player not found.");
+
         var skinBytes = context?.SkinBytes ?? await _skinService.GetDefaultSkinAsync(HttpContext.RequestAborted);
 
         if (skinBytes == null)
@@ -177,8 +195,11 @@ public class AvatarController : ControllerBase
     /// <summary>Resolves the player's skin, falling back to the default skin when no source knows the name.</summary>
     private async Task<byte[]?> ResolveSkinBytesAsync(string username)
     {
-        return await _skinService.GetSkinAsync(username, Priority, HttpContext.RequestAborted)
-               ?? await _skinService.GetDefaultSkinAsync(HttpContext.RequestAborted);
+        var skin = await _skinService.GetSkinAsync(username, Priority, HttpContext.RequestAborted);
+        if (skin == null && NotFoundIfUnknown)
+            return null;
+
+        return skin ?? await _skinService.GetDefaultSkinAsync(HttpContext.RequestAborted);
     }
 
     internal static bool IsValidUsername(string username)
@@ -187,16 +208,29 @@ public class AvatarController : ControllerBase
                && System.Text.RegularExpressions.Regex.IsMatch(username, UsernamePattern);
     }
 
+    /// <summary>Cache key for the current request: path and query, case-insensitive (usernames are).</summary>
+    private string CacheKey => $"{Request.Path}{Request.QueryString}".ToLowerInvariant();
+
+    /// <summary>Serves a previously rendered image for this exact URL, or null on a miss.</summary>
+    private IActionResult? TryCached(string username) =>
+        _renderCache.TryGet(CacheKey, out var image) && image != null ? ImageResult(image, username) : null;
+
     private async Task<IActionResult> PngResult(Image<Rgba32> image, string username)
     {
-        var ms = new MemoryStream();
+        using var ms = new MemoryStream();
         await image.SaveAsPngAsync(ms);
-        ms.Position = 0;
 
+        var rendered = _renderCache.Add(CacheKey, ms.ToArray());
+        return ImageResult(rendered, username);
+    }
+
+    /// <summary>Sends the PNG with an ETag; the framework answers a matching If-None-Match with 304.</summary>
+    private IActionResult ImageResult(RenderedImage image, string username)
+    {
         Response.Headers.CacheControl = "public, max-age=300";
         var imageUrl = $"{Request.Scheme}://{Request.Host}/avatar/{Uri.EscapeDataString(username)}?size=64";
         Response.Headers["Link"] = $"<{imageUrl}>; rel=\"icon\"; type=\"image/png\"";
 
-        return File(ms, "image/png");
+        return File(image.Png, "image/png", lastModified: null, entityTag: new EntityTagHeaderValue(image.ETag));
     }
 }
