@@ -19,16 +19,6 @@ public class ImageProcessingService : IImageProcessingService
         return head;
     }
 
-    public Image<Rgba32> GetHeadRender(Image<Rgba32> skin, int size)
-    {
-        // Extract faces
-        var front = ExtractFace(skin, 8, 8, 40, 8);
-        var top = ExtractFace(skin, 8, 0, 40, 0);
-        var right = ExtractFace(skin, 0, 8, 32, 8);
-
-        return GetAvatar(skin, size);
-    }
-
     public Image<Rgba32> GetSkinFront(Image<Rgba32> skin, int size, bool isSlim)
     {
         return BuildBody(skin, size, true, isSlim);
