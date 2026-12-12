@@ -25,11 +25,16 @@ public class SkinService : ISkinService
 
     private static readonly TimeSpan HitTtl = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan MissTtl = TimeSpan.FromMinutes(2);
-    private static readonly TimeSpan DefaultSkinTtl = TimeSpan.FromHours(6);
 
-    // Minotar serves its built-in Steve for any name it can't resolve, which is what we want here.
-    private const string DefaultSkinUrl = "https://minotar.net/skin/MegalodonOwO";
-    private const string DefaultSkinCacheKey = "skin:__default__";
+    /// <summary>Minecraft's default Steve skin, bundled with the app (Assets/steve.png), so the fallback never depends on the network.</summary>
+    private static readonly Lazy<byte[]?> SteveSkin = new(() =>
+    {
+        using var stream = typeof(SkinService).Assembly.GetManifestResourceStream("steve.png");
+        if (stream == null) return null;
+        using var ms = new MemoryStream();
+        stream.CopyTo(ms);
+        return ms.ToArray();
+    });
 
     public SkinService(
         IEnumerable<ISkinSource> sources,
@@ -113,26 +118,11 @@ public class SkinService : ISkinService
         return context?.SkinBytes;
     }
 
-    public async Task<byte[]?> GetDefaultSkinAsync(CancellationToken cancellationToken = default)
+    public Task<byte[]?> GetDefaultSkinAsync(CancellationToken cancellationToken = default)
     {
-        if (_cache.TryGetValue(DefaultSkinCacheKey, out byte[]? cached) && cached != null)
-            return cached;
-
-        try
-        {
-            var client = _httpClientFactory.CreateClient(HttpClients.Textures);
-            var bytes = await client.GetByteArrayAsync(DefaultSkinUrl, cancellationToken);
-            _cache.Set(DefaultSkinCacheKey, bytes, DefaultSkinTtl);
-            return bytes;
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Could not fetch the default skin from {Url}", DefaultSkinUrl);
-            return null;
-        }
+        var steve = SteveSkin.Value;
+        if (steve == null)
+            _logger.LogError("The bundled Steve skin is missing from the assembly");
+        return Task.FromResult(steve);
     }
 }

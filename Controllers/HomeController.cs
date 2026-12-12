@@ -22,7 +22,7 @@ public class HomeController : ControllerBase
 <head>
     <meta charset=""UTF-8"">
     <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">
-    <title>MegaSkins - Minecraft Skin API</title>
+    <title>MegaSkins Beyond! - Minecraft Skin API</title>
     <link rel=""icon"" href=""https://minotar.net/avatar/MegalodonOwO"" type=""image/png"">
     <link rel=""preconnect"" href=""https://fonts.googleapis.com"">
     <link rel=""preconnect"" href=""https://fonts.gstatic.com"" crossorigin>
@@ -317,6 +317,26 @@ public class HomeController : ControllerBase
         .pg-2d { display: contents; }
         .pg-2d[hidden] { display: none; }
 
+        .params {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        .params th, .params td {
+            text-align: left;
+            vertical-align: top;
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .params th { color: var(--text-secondary); font-weight: 600; }
+        .params code, .endpoint-desc code {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--code-bg);
+            padding: 0.1rem 0.35rem;
+            border-radius: 4px;
+            color: #e2e8f0;
+        }
+
         a { color: var(--accent); text-decoration: none; }
         a:hover { text-decoration: underline; }
 
@@ -330,17 +350,17 @@ public class HomeController : ControllerBase
 <body>
     <div class=""container"">
         <header>
-            <h1>MegaSkins</h1>
+            <h1>MegaSkins Beyond!</h1>
             <div class=""badges"">
                 <div class=""version-badge"">v{{VERSION}}</div>
-                <a href=""https://github.com/Megalodon-sharky/MegaSkins"" target=""_blank"" rel=""noopener"" class=""github-btn"">
+                <a href=""https://github.com/sepkko/MegaSkinsBeyond"" target=""_blank"" rel=""noopener"" class=""github-btn"">
                     <svg height=""16"" width=""16"" viewBox=""0 0 16 16"" fill=""currentColor"">
                         <path d=""M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z""></path>
                     </svg>
                     GitHub
                 </a>
             </div>
-            <div class=""subtitle"">High-performance skin avatar API for Mojang &amp; Ely.by</div>
+            <div class=""subtitle"">High-performance skin avatar API for Mojang, Ely.by, TLauncher &amp; SKMedix</div>
         </header>
 
         <nav class=""tabs"">
@@ -378,6 +398,22 @@ public class HomeController : ControllerBase
                         </div>
                     </div>
                     <img src=""/bust/MegalodonUwU?size=180"" alt=""Bust Preview"" class=""preview-image"">
+                </div>
+
+                <hr class=""divider"">
+
+                <!-- 3D Profile Picture -->
+                <div class=""endpoint-section"">
+                    <div class=""endpoint-info"">
+                        <h2>3D Profile Picture</h2>
+                        <p class=""endpoint-desc"">A big-head 3D render of the player on a transparent background, from a fixed camera angle. Made for profile pictures and Discord-style avatars. Defaults to 256px.</p>
+                        <div class=""code-block"">
+                            <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/3dpfp/{username}?size={pixels}</span></span>
+                            <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/3dpfp/{username}/{size}</span></span>
+                            <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/3dpfp/{username}/{size}.png</span></span>
+                        </div>
+                    </div>
+                    <img src=""/3dpfp/MegalodonUwU?size=180"" alt=""3D Profile Picture Preview"" class=""preview-image"">
                 </div>
 
                 <hr class=""divider"">
@@ -443,6 +479,28 @@ public class HomeController : ControllerBase
                     <img src=""/skin/MegalodonUwU"" alt=""Raw Skin Preview"" class=""preview-image"">
                 </div>
             </div>
+
+            <div class=""endpoint-card"" style=""display: block;"">
+                <div class=""endpoint-info"">
+                    <h2>URL Parameters</h2>
+                    <p class=""endpoint-desc"">Add these to the query string of any endpoint. Parameters that an endpoint doesn't use are ignored. Responses carry an <code>ETag</code> and are rate limited to 120 requests per minute per IP (HTTP 429); <code>/health</code> is a health check.</p>
+                    <table class=""params"">
+                        <thead><tr><th>Parameter</th><th>Values</th><th>Applies to</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>size</code></td><td>8 to 512 pixels. Defaults: 64 avatar, 100 bust and body, 256 3dpfp.</td><td>Avatar, bust, body, 3dpfp</td></tr>
+                            <tr><td><code>model</code></td><td><code>slim</code> or <code>classic</code>. Forces the arm model; by default it comes from the skin source, then from the texture.</td><td>Bust, body, 3dpfp</td></tr>
+                            <tr><td><code>priority</code></td><td>Source order as digits: <code>1</code> Mojang, <code>2</code> Ely.by, <code>3</code> TLauncher, <code>4</code> SKMedix. <code>?priority=213</code> tries Ely.by, then Mojang, then TLauncher. Sources you leave out still run afterwards as fallbacks. Default is Mojang first. Repeated or unknown digits return 400.</td><td>Every endpoint, including the 3D viewer</td></tr>
+                            <tr><td><code>default</code></td><td><code>404</code> returns 404 for unknown players instead of the default skin.</td><td>Every endpoint except the 3D viewer</td></tr>
+                            <tr><td><code>animation</code></td><td><code>walk</code> (default), <code>run</code>, <code>idle</code>, <code>wave</code>, <code>fly</code>, <code>crouch</code>, <code>none</code></td><td>3D viewer</td></tr>
+                            <tr><td><code>rotate</code></td><td><code>false</code> stops auto-rotation</td><td>3D viewer</td></tr>
+                            <tr><td><code>bg</code></td><td><code>transparent</code> or an <code>RRGGBB</code> hex colour</td><td>3D viewer</td></tr>
+                        </tbody>
+                    </table>
+                    <div class=""code-block"" style=""margin-top: 1.5rem;"">
+                        <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/3dpfp/{username}?size=300&amp;model=slim&amp;priority=21</span></span>
+                    </div>
+                </div>
+            </div>
         </main>
 
         <main id=""playground"" class=""tab-content"">
@@ -461,11 +519,24 @@ public class HomeController : ControllerBase
                         <select id=""pg-type"">
                             <option value=""avatar"">Avatar</option>
                             <option value=""bust"">Bust</option>
+                            <option value=""3dpfp"">3D Profile Picture</option>
                             <option value=""body"">Body (Front)</option>
                             <option value=""body/back"">Body (Back)</option>
                             <option value=""skin"">Raw Skin</option>
                             <option value=""3d"">3D Viewer</option>
                         </select>
+                    </div>
+                    <div class=""control-group"">
+                        <label for=""pg-model"">Arm model</label>
+                        <select id=""pg-model"">
+                            <option value="""">Auto</option>
+                            <option value=""classic"">Classic</option>
+                            <option value=""slim"">Slim</option>
+                        </select>
+                    </div>
+                    <div class=""control-group"">
+                        <label for=""pg-priority"">Priority (1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix)</label>
+                        <input type=""text"" id=""pg-priority"" value="""" placeholder=""e.g. 213"" maxlength=""4"" inputmode=""numeric"">
                     </div>
                 </div>
 
@@ -486,7 +557,7 @@ public class HomeController : ControllerBase
         </main>
 
         <footer>
-            <p>Powered by .NET 9 & ImageSharp</p>
+            <p>MegaSkins Beyond! &middot; Powered by .NET 9 &amp; ImageSharp</p>
             <p style=""opacity: 0.6; font-size: 0.8rem;"">Not affiliated with Ely.by, Minecraft, Mojang, or Microsoft.</p>
         </footer>
     </div>
@@ -502,7 +573,7 @@ public class HomeController : ControllerBase
 
         // Wait for typing to pause; otherwise every partial name becomes a Mojang lookup.
         let updateTimer;
-        ['pg-username', 'pg-size', 'pg-type'].forEach(id => {
+        ['pg-username', 'pg-size', 'pg-type', 'pg-model', 'pg-priority'].forEach(id => {
             document.getElementById(id).addEventListener('input', () => {
                 clearTimeout(updateTimer);
                 updateTimer = setTimeout(updatePlayground, 350);
@@ -532,17 +603,30 @@ public class HomeController : ControllerBase
             document.getElementById('pg-size').parentElement.style.opacity = sizeless ? '0.5' : '1';
             document.getElementById('pg-size').disabled = sizeless;
 
+            // model only affects the rendered bodies; priority affects every endpoint
+            const modelAware = ['bust', 'body', 'body/back', '3dpfp'].includes(type);
+            document.getElementById('pg-model').disabled = !modelAware;
+            document.getElementById('pg-model').parentElement.style.opacity = modelAware ? '1' : '0.5';
+
+            const params = new URLSearchParams();
+            if (!sizeless) params.set('size', size);
+            const model = document.getElementById('pg-model').value;
+            if (modelAware && model) params.set('model', model);
+            const priority = document.getElementById('pg-priority').value.trim();
+            if (priority) params.set('priority', priority);
+            const query = params.toString() ? `?${params}` : '';
+
             let url;
-            if (type === 'skin') url = `/skin/${username}`;
-            else if (type === '3d') url = `/3d/${username}`;
-            else url = `/${type}/${username}?size=${size}`;
+            if (type === 'skin') url = `/skin/${username}${query}`;
+            else if (type === '3d') url = `/3d/${username}${query}`;
+            else url = `/${type}/${username}${query}`;
 
             const preview2d = document.getElementById('pg-2d');
             const viewer3d = document.getElementById('pg-3d');
             if (type === '3d') {
                 preview2d.hidden = true;
                 viewer3d.hidden = false;
-                const frameUrl = `${url}?bg=transparent`;
+                const frameUrl = `${url}${query ? '&' : '?'}bg=transparent`;
                 if (viewer3d.getAttribute('src') !== frameUrl) viewer3d.src = frameUrl;
             } else {
                 viewer3d.hidden = true;
@@ -585,7 +669,7 @@ public class HomeController : ControllerBase
             
             // Check all possible API paths and extract username
             // Order matters - check longer prefixes first (body/back before body)
-            string[] prefixes = ["avatar/", "head/", "skin/", "bust/", "body/back/", "body/", "download/", "3d/"];
+            string[] prefixes = ["avatar/", "head/", "skin/", "bust/", "3dpfp/", "body/back/", "body/", "download/", "3d/"];
             
             foreach (var prefix in prefixes)
             {
